@@ -160,6 +160,17 @@ class BlockchainManager:
 # ============ MAIN MENU ============
 def main():
     print(f"{Colors.BOLD}{Colors.HEADER}")
+    print(r"""
+       ____  _            _    ____            _             _ 
+      / ___|| | __ _  ___| | _|  _ \  __ _  __| | __ _  ___ | |_ 
+      \___ \| |/ _` |/ __| |/ / | | |/ _` |/ _` |/ _` |/ _ \| __|
+       ___) | | (_| | (__|   <| |_| | (_| | (_| | (_| | (_) | |_ 
+      |____/|_|\__,_|\___|_|\_\____/ \__,_|\__,_|\__,_|\___/ \__|
+      ==========================================================
+         Quantum-Secure | Mobile-First | Instant Payments
+         Architect: MTA | v4.0 Bitcoin Killer Edition
+      ==========================================================
+    """)
     print("=" * 60)
     print("   🚀 QubitCoin v4.0: THE BITCOIN KILLER")
     print("   Architect: MTA | Quantum | Mobile | Instant")
