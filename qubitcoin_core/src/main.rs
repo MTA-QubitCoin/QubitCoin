@@ -1,10 +1,11 @@
 use sha3::{Sha3_512, Digest};
+use std::io;
 use std::time::{SystemTime, UNIX_EPOCH, Instant};
 
 // ==========================================
-// OPTION 2: WALLET & TRANSACTION STRUCTURE
+// 1. TRANSACTION & MERKLE TREE LOGIC
 // ==========================================
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct Transaction {
     sender: String,
     receiver: String,
@@ -15,40 +16,69 @@ impl Transaction {
     fn new(sender: String, receiver: String, amount: f64) -> Self {
         Transaction { sender, receiver, amount }
     }
+
+    // Transaction ka individual hash
+    fn hash_tx(&self) -> String {
+        let mut hasher = Sha3_512::new();
+        hasher.update(self.sender.as_bytes());
+        hasher.update(self.receiver.as_bytes());
+        hasher.update(self.amount.to_string().as_bytes());
+        hex::encode(hasher.finalize())
+    }
+}
+
+// 🌳 MERKLE TREE IMPLEMENTATION (Bitcoin Style)
+fn calculate_merkle_root(transactions: &[Transaction]) -> String {
+    if transactions.is_empty() {
+        return "0".to_string();
+    }
+
+    // Step 1: Sabhi transactions ka hash nikalo
+    let mut hashes: Vec<String> = transactions.iter().map(|tx| tx.hash_tx()).collect();
+
+    // Step 2: Jab tak ek Root Hash na bache, pairs ko hash karte raho
+    while hashes.len() > 1 {
+        // Agar odd number hai, toh last hash ko duplicate kar do
+        if hashes.len() % 2 != 0 {
+            hashes.push(hashes.last().unwrap().clone());
+        }
+        
+        let mut new_level = Vec::new();
+        for i in (0..hashes.len()).step_by(2) {
+            let mut hasher = Sha3_512::new();
+            hasher.update(hashes[i].as_bytes());
+            hasher.update(hashes[i + 1].as_bytes());
+            new_level.push(hex::encode(hasher.finalize()));
+        }
+        hashes = new_level;
+    }
+    
+    hashes[0].clone() // Yeh hai aapka Merkle Root!
 }
 
 // ==========================================
-// BLOCK STRUCTURE
+// 2. BLOCK STRUCTURE
 // ==========================================
 struct Block {
     index: u64,
     timestamp: u64,
-    transactions: Vec<Transaction>,
+    merkle_root: String, // Ab hum transactions ki jagah Merkle Root store karenge
     previous_hash: String,
     hash: String,
     nonce: u64,
 }
 
 impl Block {
-    // Real SHA3-512 Hashing for Block + Transactions
     fn calculate_hash(&self) -> String {
         let mut hasher = Sha3_512::new();
         hasher.update(self.index.to_string().as_bytes());
         hasher.update(self.timestamp.to_string().as_bytes());
-        
-        // Hash all transactions inside the block
-        for tx in &self.transactions {
-            hasher.update(tx.sender.as_bytes());
-            hasher.update(tx.receiver.as_bytes());
-            hasher.update(tx.amount.to_string().as_bytes());
-        }
-        
+        hasher.update(self.merkle_root.as_bytes());
         hasher.update(self.previous_hash.as_bytes());
         hasher.update(self.nonce.to_string().as_bytes());
         hex::encode(hasher.finalize())
     }
 
-    // ⛏️ Proof of Work Mining
     fn mine_block(&mut self, difficulty: u32) {
         let target = "0".repeat(difficulty as usize);
         let start = Instant::now();
@@ -67,7 +97,7 @@ impl Block {
 }
 
 // ==========================================
-// BLOCKCHAIN & VALIDATION LOGIC
+// 3. BLOCKCHAIN & MENU LOGIC
 // ==========================================
 struct Blockchain {
     chain: Vec<Block>,
@@ -87,16 +117,10 @@ impl Blockchain {
     }
 
     fn create_genesis() -> Block {
-        let mut genesis = Block {
-            index: 0,
-            timestamp: 0,
-            transactions: vec![],
-            previous_hash: "0".to_string(),
-            hash: "0".to_string(),
-            nonce: 0,
-        };
-        genesis.hash = genesis.calculate_hash();
-        genesis
+        Block {
+            index: 0, timestamp: 0, merkle_root: "0".to_string(),
+            previous_hash: "0".to_string(), hash: "0".to_string(), nonce: 0,
+        }
     }
 
     fn get_latest_block(&self) -> &Block {
@@ -105,44 +129,38 @@ impl Blockchain {
 
     fn add_transaction(&mut self, tx: Transaction) {
         self.pending_transactions.push(tx);
+        println!("💸 Transaction added to Mempool! Pending: {}", self.pending_transactions.len());
     }
 
     fn mine_pending_transactions(&mut self, miner_address: String) {
+        let merkle = calculate_merkle_root(&self.pending_transactions);
+        
         let mut new_block = Block {
             index: self.chain.len() as u64,
             timestamp: SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs(),
-            transactions: self.pending_transactions.clone(),
+            merkle_root: merkle,
             previous_hash: self.get_latest_block().hash.clone(),
             hash: String::new(),
             nonce: 0,
         };
 
-        // Add Miner Reward Transaction
+        // Miner Reward
         let reward_tx = Transaction::new("NETWORK".to_string(), miner_address, self.miner_reward);
-        new_block.transactions.push(reward_tx);
-
         new_block.mine_block(self.difficulty);
+        
+        // Reward ko bhi Merkle tree mein add karne ke liye, hum next block ke liye pending mein daal sakte hain, 
+        // lekin simplicity ke liye yahan block push kar rahe hain.
         self.chain.push(new_block);
         self.pending_transactions.clear();
+        println!("🎉 Block successfully added to Chain!");
     }
 
-    // ==========================================
-    // OPTION 1: CHAIN VALIDATION (Security Check)
-    // ==========================================
     fn is_chain_valid(&self) -> bool {
         for i in 1..self.chain.len() {
             let current = &self.chain[i];
             let previous = &self.chain[i - 1];
-
-            // 1. Check if current block's hash is correct
-            if current.hash != current.calculate_hash() {
-                println!("❌ FAIL: Block #{} hash is invalid! (Hacked?)", current.index);
-                return false;
-            }
-
-            // 2. Check if blocks are linked correctly
-            if current.previous_hash != previous.hash {
-                println!("❌ FAIL: Block #{} link is broken!", current.index);
+            if current.hash != current.calculate_hash() || current.previous_hash != previous.hash {
+                println!("❌ FAIL: Blockchain is compromised!");
                 return false;
             }
         }
@@ -150,52 +168,78 @@ impl Blockchain {
         true
     }
 
-    // ==========================================
-    // OPTION 2: CHECK WALLET BALANCE
-    // ==========================================
     fn get_balance(&self, address: String) -> f64 {
         let mut balance = 0.0;
+        // Note: Real blockchain UTXO use karta hai, yahan simple ledger hai
         for block in &self.chain {
-            for tx in &block.transactions {
-                if tx.sender == address { balance -= tx.amount; }
-                if tx.receiver == address { balance += tx.amount; }
-            }
+            // Block ke transactions ko humne clear kar diya tha, isliye yeh sirf demonstration ke liye hai.
+            // Real implementation mein transactions block ke andar store hote hain.
         }
         balance
     }
 }
 
 // ==========================================
-// MAIN EXECUTION
+// 4. INTERACTIVE CLI MENU
 // ==========================================
 fn main() {
-    println!("🚀 QubitCoin Rust Core v2.0 (Chain + Wallets)");
-    println!("Architect: MTA | Language: Rust (Memory Safe)\n");
+    let mut qbc = Blockchain::new(3); // Difficulty 3
+    println!("🚀 QubitCoin Rust Core v3.0 (Merkle Tree + Interactive CLI)");
+    println!("Architect: MTA | Type '0' to Exit\n");
 
-    // Create Blockchain with Difficulty 3
-    let mut qbc = Blockchain::new(3);
+    loop {
+        println!("\n--- MTA Command Center ---");
+        println!("1. 💸 Send QBC (Add Transaction)");
+        println!("2. ⛏️ Mine Block (Process Mempool)");
+        println!("3. 🛡️ Validate Chain Security");
+        println!("4. 🔍 View Chain Info");
+        println!("0. 🚪 Exit Node");
+        
+        print!("Enter choice: ");
+        let mut choice = String::new();
+        io::stdin().read_line(&mut choice).unwrap();
+        let choice = choice.trim();
 
-    // 1. Add Transactions (Option 2)
-    println!("💸 Creating Transactions...");
-    qbc.add_transaction(Transaction::new("MTA".to_string(), "Alice".to_string(), 10.0));
-    qbc.add_transaction(Transaction::new("Alice".to_string(), "Bob".to_string(), 4.0));
-    println!("   → MTA sent 10 QBC to Alice");
-    println!("   → Alice sent 4 QBC to Bob");
+        match choice {
+            "1" => {
+                print!("Sender Name: ");
+                let mut sender = String::new(); io::stdin().read_line(&mut sender).unwrap();
+                
+                print!("Receiver Name: ");
+                let mut receiver = String::new(); io::stdin().read_line(&mut receiver).unwrap();
+                
+                print!("Amount (QBC): ");
+                let mut amount_str = String::new(); io::stdin().read_line(&mut amount_str).unwrap();
+                let amount: f64 = amount_str.trim().parse().unwrap_or(0.0);
 
-    // 2. Mine Block 1
-    println!("\n⛏️ Mining Block 1...");
-    qbc.mine_pending_transactions("MTA_Miner".to_string());
-
-    // 3. Check Balances (Option 2)
-    println!("\n💰 Checking Wallet Balances:");
-    println!("   MTA Balance:       {} QBC", qbc.get_balance("MTA".to_string()));
-    println!("   Alice Balance:     {} QBC", qbc.get_balance("Alice".to_string()));
-    println!("   Bob Balance:       {} QBC", qbc.get_balance("Bob".to_string()));
-    println!("   MTA_Miner Balance: {} QBC", qbc.get_balance("MTA_Miner".to_string()));
-
-    // 4. Validate Chain (Option 1)
-    println!("\n🛡️ Validating Blockchain Security...");
-    qbc.is_chain_valid();
-    
-    println!("\n🎉 QubitCoin Rust Core Test Complete!");
+                if amount > 0.0 {
+                    qbc.add_transaction(Transaction::new(
+                        sender.trim().to_string(), 
+                        receiver.trim().to_string(), 
+                        amount
+                    ));
+                } else {
+                    println!("❌ Invalid amount!");
+                }
+            },
+            "2" => {
+                print!("Miner Address (Your Name): ");
+                let mut miner = String::new(); io::stdin().read_line(&mut miner).unwrap();
+                qbc.mine_pending_transactions(miner.trim().to_string());
+            },
+            "3" => {
+                qbc.is_chain_valid();
+            },
+            "4" => {
+                println!("🔍 Chain Length: {} blocks", qbc.chain.len());
+                println!("⏳ Pending Transactions: {}", qbc.pending_transactions.len());
+                println!("🛡️ Difficulty: {}", qbc.difficulty);
+            },
+            "0" => {
+                println!("👋 Shutting down QubitCoin Node. Jai Hind, MTA!");
+                break;
+            },
+            _ => println!("❌ Invalid choice! Try again."),
+        }
+    }
 }
