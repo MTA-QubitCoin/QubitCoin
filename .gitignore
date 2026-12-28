@@ -5,3 +5,5 @@ qubitcoin_chain.json
 qubitcoin_wallet.json
 __pycache__/
 *.pyc.config/
+target/
+target/
