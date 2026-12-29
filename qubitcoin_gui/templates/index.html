@@ -2,42 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>QubitCoin Wallet v10.0</title>
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="https://cdn-icons-png.flaticon.com/512/6001/6001368.png">
 <style>
-  * { box-sizing: border-box; }
-  body { background:#0f172a; color:#fff; font-family:'Segoe UI',sans-serif;
-         margin:0; padding:20px; display:flex; flex-direction:column; align-items:center; }
-  .header { text-align:center; margin-bottom:20px; }
-  .header h1 { color:#38bdf8; margin:0; font-size:24px; }
-  .header p { color:#94a3b8; font-size:12px; margin-top:5px; }
-  .badge { background:#16a34a; color:#fff; padding:4px 10px; border-radius:20px;
-           font-size:11px; font-weight:bold; display:inline-block; margin-top:8px; }
-  .card { background:#1e293b; border-radius:15px; padding:20px; width:100%;
-          max-width:380px; box-shadow:0 4px 6px rgba(0,0,0,.3);
-          margin-bottom:15px; border:1px solid #334155; }
-  .card-title { color:#38bdf8; font-size:14px; font-weight:bold; margin-bottom:12px;
-                border-bottom:1px solid #334155; padding-bottom:8px; }
-  .stat-row { display:flex; justify-content:space-between; margin:8px 0; font-size:13px; }
-  .stat-label { color:#94a3b8; }
-  .stat-val { color:#e2e8f0; font-weight:bold; }
-  .addr { font-family:monospace; font-size:11px; color:#38bdf8; word-break:break-all;
-          background:#0f172a; padding:8px; border-radius:6px; margin:5px 0; }
-  input { width:100%; background:#0f172a; border:1px solid #334155; color:#fff;
-          padding:12px; border-radius:8px; margin-bottom:10px; font-size:14px; }
-  .btn { background:linear-gradient(90deg,#0ea5e9,#2563eb); color:#fff; border:none;
-         padding:14px; width:100%; border-radius:10px; font-size:15px;
-         font-weight:bold; cursor:pointer; margin-top:8px; }
-  .btn:active { transform:scale(0.98); }
-  .btn-green { background:linear-gradient(90deg,#16a34a,#15803d); }
-  .btn-purple { background:linear-gradient(90deg,#9333ea,#7e22ce); }
-  .output { background:#0f172a; border:1px solid #334155; border-radius:8px;
-            padding:12px; margin-top:10px; font-family:monospace; font-size:11px;
-            word-break:break-all; color:#94a3b8; min-height:40px; }
-  .success { color:#4ade80; font-weight:bold; font-size:16px; }
-  .gibberish { color:#f87171; }
-  .footer { margin-top:20px; font-size:10px; color:#475569; text-align:center;
-            font-style:italic; padding:0 20px; }
+  *{box-sizing:border-box}
+  body{background:#0f172a;color:#fff;font-family:'Segoe UI',sans-serif;margin:0;padding:20px;display:flex;flex-direction:column;align-items:center;min-height:100vh;-webkit-tap-highlight-color:transparent}
+  .header{text-align:center;margin-bottom:20px}
+  .header h1{color:#38bdf8;margin:0;font-size:24px}
+  .header p{color:#94a3b8;font-size:12px;margin-top:5px}
+  .badge{background:#16a34a;color:#fff;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:bold;display:inline-block;margin-top:8px}
+  .card{background:#1e293b;border-radius:15px;padding:20px;width:100%;max-width:380px;box-shadow:0 4px 6px rgba(0,0,0,.3);margin-bottom:15px;border:1px solid #334155}
+  .card-title{color:#38bdf8;font-size:14px;font-weight:bold;margin-bottom:12px;border-bottom:1px solid #334155;padding-bottom:8px}
+  .stat-row{display:flex;justify-content:space-between;margin:8px 0;font-size:13px}
+  .stat-label{color:#94a3b8}
+  .stat-val{color:#e2e8f0;font-weight:bold}
+  .addr{font-family:monospace;font-size:11px;color:#38bdf8;word-break:break-all;background:#0f172a;padding:8px;border-radius:6px;margin:5px 0}
+  input{width:100%;background:#0f172a;border:1px solid #334155;color:#fff;padding:12px;border-radius:8px;margin-bottom:10px;font-size:14px;outline:none}
+  input:focus{border-color:#38bdf8}
+  .btn{background:linear-gradient(90deg,#0ea5e9,#2563eb);color:#fff;border:none;padding:14px;width:100%;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;margin-top:8px;transition:transform .1s}
+  .btn:active{transform:scale(.97)}
+  .btn-green{background:linear-gradient(90deg,#16a34a,#15803d)}
+  .btn-purple{background:linear-gradient(90deg,#9333ea,#7e22ce)}
+  .output{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px;margin-top:10px;font-family:monospace;font-size:11px;word-break:break-all;color:#94a3b8;min-height:40px}
+  .success{color:#4ade80;font-weight:bold;font-size:16px}
+  .gibberish{color:#f87171}
+  .footer{margin-top:20px;font-size:10px;color:#475569;text-align:center;font-style:italic;padding:0 20px;max-width:380px}
 </style>
 </head>
 <body>
@@ -77,61 +69,49 @@
     <div class="output" id="decOut">Decryption result will appear here...</div>
   </div>
 
-  <button class="btn btn-green" onclick="mineBlock()">⛏️ Mine Block (Real Rust Core)</button>
+  <button class="btn btn-green" onclick="mineBlock()">⛏️ Mine Block (Add Reward)</button>
 
-  <div class="footer" id="genesis">
-    Loading Genesis Message...
-  </div>
+  <div class="footer" id="genesis">Loading Genesis Message...</div>
 
 <script>
 async function refresh(){
-  const r = await fetch('/api/dashboard');
-  const d = await r.json();
-  document.getElementById('balance').innerText = d.balance.toFixed(2) + " QBC";
-  document.getElementById('chain').innerText = d.chain_length + " blocks";
-  document.getElementById('reward').innerText = d.reward + " QBC";
-  document.getElementById('supply').innerText = (d.max_supply/1000000).toFixed(0) + " Million";
-  document.getElementById('halving').innerText = "Block #" + d.halving_block.toLocaleString();
-  document.getElementById('mtaAddr').innerText = d.mta_address;
-  document.getElementById('aliceAddr').innerText = d.alice_address;
-  document.getElementById('genesis').innerText = '"' + d.genesis_msg + '"';
+  try{
+    const r=await fetch('/api/dashboard');const d=await r.json();
+    document.getElementById('balance').innerText=d.balance.toFixed(2)+" QBC";
+    document.getElementById('chain').innerText=d.chain_length+" blocks";
+    document.getElementById('reward').innerText=d.reward+" QBC";
+    document.getElementById('supply').innerText=(d.max_supply/1000000).toFixed(0)+" Million";
+    document.getElementById('halving').innerText="Block #"+d.halving_block.toLocaleString();
+    document.getElementById('mtaAddr').innerText=d.mta_address;
+    document.getElementById('aliceAddr').innerText=d.alice_address;
+    document.getElementById('genesis').innerText='"'+d.genesis_msg+'"';
+  }catch(e){console.log(e)}
 }
-
 async function sendEncrypted(){
-  const amt = parseFloat(document.getElementById('amt').value);
-  if(!amt || amt <= 0){ alert("❌ Enter valid amount"); return; }
-  const r = await fetch('/api/send', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({amount: amt})
-  });
-  const d = await r.json();
-  if(d.error){ alert(d.error); return; }
-  document.getElementById('encOut').innerHTML =
-    '<span class="gibberish">📦 Gibberish on Blockchain:<br>' + d.encrypted_payload + '</span>';
-  alert("🔐 Encrypted! Blockchain only sees gibberish.");
-  document.getElementById('amt').value = '';
-  refresh();
+  const amt=parseFloat(document.getElementById('amt').value);
+  if(!amt||amt<=0){alert("❌ Enter valid amount");return}
+  try{
+    const r=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:amt})});
+    const d=await r.json();if(d.error){alert(d.error);return}
+    document.getElementById('encOut').innerHTML='<span class="gibberish">📦 Gibberish on Blockchain:<br>'+d.encrypted_payload.substring(0,60)+'...</span>';
+    alert("🔐 Encrypted! Blockchain only sees gibberish.");
+    document.getElementById('amt').value='';refresh();
+  }catch(e){alert("Error")}
 }
-
 async function decryptProof(){
-  const r = await fetch('/api/decrypt');
-  const d = await r.json();
-  if(d.error){ alert(d.error); return; }
-  document.getElementById('decOut').innerHTML =
-    '<span class="gibberish">🔒 Encrypted: ' + d.encrypted_gibberish + '</span><br><br>' +
-    '<span class="success">✨ Decrypted Amount: ' + d.decrypted_amount + ' QBC</span><br>' +
-    '<span style="color:#94a3b8">Receiver: ' + d.receiver + '</span>';
+  try{
+    const r=await fetch('/api/decrypt');const d=await r.json();if(d.error){alert(d.error);return}
+    document.getElementById('decOut').innerHTML='<span class="gibberish">🔒 Encrypted: '+d.encrypted_gibberish+'</span><br><br><span class="success">✨ Decrypted Amount: '+d.decrypted_amount+' QBC</span><br><span style="color:#94a3b8">Receiver: '+d.receiver+'</span>';
+  }catch(e){alert("Error")}
 }
-
 async function mineBlock(){
-  const r = await fetch('/api/mine');
-  const d = await r.json();
-  alert("🎉 " + d.message + " +" + d.reward + " QBC");
-  refresh();
+  try{
+    const r=await fetch('/api/mine');const d=await r.json();
+    alert("🎉 "+d.message+" +"+d.reward+" QBC");refresh();
+  }catch(e){alert("Error")}
 }
-
-refresh();
-setInterval(refresh, 5000);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/static/sw.js').then(r=>console.log('PWA Registered!',r)).catch(e=>console.log(e))}
+refresh();setInterval(refresh,5000);
 </script>
 </body>
 </html>
